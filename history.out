@@ -1,0 +1,158 @@
+    1  (set -C; printf '[network]\nhostname=mephi-2026.domain.local\n' > /etc/wsl.conf)
+    2  exit
+    3  cat /proc/sys/kernel/hostname
+    4  cat /proc/net/route
+    5  cp -a /etc/wsl.conf /etc/wsl.conf.before-hostname && printf '\n[boot]\n%s\n' 'command=echo mephi-2026.domain.local > /proc/sys/kernel/hostname' >> /etc/wsl.conf
+    6  exit
+    7  cat /proc/sys/kernel/hostname
+    8  dnf install iputils iproute
+    9  dnf --setopt=base.baseurl=https://mirror.yandex.ru/redos/8.0c/x86_64/os/     --setopt=updates.baseurl=https://mirror.yandex.ru/redos/8.0c/x86_64/updates/     install iputils iproute
+   10  ip -br -4 addr show dev eth0
+   11  ping -c 4 8.8.8.8 2>&1 | tee ~/ping.out
+   12  dnf --setopt=base.baseurl=https://mirror.yandex.ru/redos/8.0c/x86_64/os/     --setopt=updates.baseurl=https://mirror.yandex.ru/redos/8.0c/x86_64/updates/     upgrade
+   13  dnf history info last
+   14  clear
+   15  clean
+   16  repos=(--setopt=base.baseurl=https://mirror.yandex.ru/redos/8.0c/x86_64/os/        --setopt=updates.baseurl=https://mirror.yandex.ru/redos/8.0c/x86_64/updates/)
+   17  dnf "${repos[@]}" install nginx libcap-ng-utils
+   18  dnf "${repos[@]}" download --destdir=/tmp tcpdump.x86_64
+   19  dnf download --destdir=/tmp tcpdump.x86_64
+   20  rpm -K /tmp/tcpdump-4.99.5-1.red80.x86_64.rpm
+   21  rpm -Uvh --test /tmp/tcpdump-4.99.5-1.red80.x86_64.rpm
+   22  dnf "${repos[@]}" install libpcap.x86_64
+   23  rpm -Uvh --test /tmp/tcpdump-4.99.5-1.red80.x86_64.rpm
+   24  rpm -Uvh /tmp/tcpdump-4.99.5-1.red80.x86_64.rpm
+   25  rpm -q tcpdump
+   26  command -v tcpdump
+   27  dnf history | tee ~/dnf.out
+   28  lsblk -e 1,7 -o NAME,PATH,SIZE,TYPE,FSTYPE,LABEL,MOUNTPOINTS
+   29  findmnt -n -o SOURCE,FSTYPE /
+   30  fdisk /dev/sde
+   31  dnf "${repos[@]}" install e2fsprogs
+   32  test "$(blkid -p -s PART_ENTRY_UUID -o value /dev/sde1)" = "14546e44-0455-5b40-b465-7737dfecd1b4" && mkfs.ext4 -L MEPHI_WEB /dev/sde1
+   33  mkdir /mephi-web
+   34  (set -C; printf 'LABEL=MEPHI_WEB /mephi-web ext4 defaults,nofail 0 2\n' > /etc/fstab)
+   35  findmnt --verify --verbose && mount /mephi-web
+   36  findmnt --mountpoint /mephi-web -o SOURCE,TARGET,FSTYPE,OPTIONS
+   37  cp -a /etc/wsl.conf /etc/wsl.conf.before-systemd && printf 'systemd=true\n' >> /etc/wsl.conf
+   38  history -a
+   39  exit
+   40  cat /proc/1/comm /proc/sys/kernel/hostname
+   41  findmnt --mountpoint /mephi-web -o SOURCE,TARGET,FSTYPE,UUID
+   42  cat > /etc/systemd/system/mephi-hostname.service <<'EOF'
+   43  [Unit]
+   44  Description=Set the full hostname for the MEPHI lab
+   45  After=dbus.service
+   46  Before=nginx.service
+   47  [Service]
+   48  Type=oneshot
+   49  ExecStart=/usr/bin/hostnamectl set-hostname mephi-2026.domain.local
+   50  RemainAfterExit=yes
+   51  [Install]
+   52  WantedBy=multi-user.target
+   53  EOF
+   54  systemctl enable --now mephi-hostname.service
+   55  hostnamectl --static
+   56  cat /proc/sys/kernel/hostname
+   57  systemctl enable --now nginx.service
+   58  systemctl is-active nginx.service
+   59  systemctl is-enabled nginx.service
+   60  curl -sS -o /dev/null -w 'HTTP %{http_code}\n' http://localhost/
+   61  journalctl -u nginx -b -n 30 --no-pager
+   62  groupadd developers
+   63  groupadd -g 4444 curators
+   64  useradd -m -U -s /bin/bash -u 5501 -G developers user1
+   65  useradd -m -U -s /bin/bash -u 5502 -G developers user2
+   66  useradd -m -U -s /bin/bash -u 5503 -G developers user3
+   67  useradd -m -U -s /bin/bash -G curators curator1
+   68  useradd -m -U -s /bin/bash -G curators curator2
+   69  getent passwd user1 user2 user3
+   70  getent group developers curators
+   71  install -d -o root -g root -m 0755 /data
+   72  install -d -o root -g developers -m 2770 /data/mephi-2026
+   73  setfacl -m g:curators:r-x,m::rwx,o::--- /data/mephi-2026
+   74  setfacl -d -m u::rwx,g::rwx,g:curators:r-x,m::rwx,o::--- /data/mephi-2026
+   75  stat -c '%A %a %U:%G %n' /data/mephi-2026
+   76  getfacl -p /data/mephi-2026
+   77  runuser -u user1
+   78  runuser -u user1 -- bash -c 'cd /data/mephi-2026 && echo created-by-user1 > user1.txt && mkdir nested'
+   79  runuser -u user2 -- bash -c 'cd /data/mephi-2026 && cat user1.txt && echo edited-by-user2 >> user1.txt && echo created-by-user2 > nested/user2.txt'
+   80  runuser -u user3 -- bash -c 'cd /data/mephi-2026 && cat nested/user2.txt && echo edited-by-user3 >> nested/user2.txt && echo created-by-user3 > nested/user3.txt'
+   81  runuser -u user1 -- bash -c 'cd /data/mephi-2026 && cat nested/user3.txt && echo edited-by-user1 >> nested/user3.txt'
+   82  [root@mephi-2026 /]# runuser -u user1
+   83  runuser: no command was specified
+   84  [root@mephi-2026 /]# runuser -u user1 -- bash -c 'cd /data/mephi-2026 && echo created-by-user1 > user1.txt && mkdir nested'
+   85  [root@mephi-2026 /]# runuser -u user2 -- bash -c 'cd /data/mephi-2026 && cat user1.txt && echo edited-by-user2 >> user1.txt && echo created-by-user2 > nested/user2.txt'
+   86  created-by-user1
+   87  [root@mephi-2026 /]# runuser -u user3 -- bash -c 'cd /data/mephi-2026 && cat nested/user2.txt && echo edited-by-user3 >> nested/user2.txt 
+   88  getfacl -p /data/mephi-2026/nested /data/mephi-2026/nested/user2.txt
+   89  runuser -u curator1 -- cat /data/mephi-2026/user1.txt /data/mephi-2026/nested/user2.txt
+   90  runuser -u curator2 -- cat /data/mephi-2026/user1.txt /data/mephi-2026/nested/user3.txt
+   91  runuser -u curator1 -- bash -c ': >> /data/mephi-2026/user1.txt'; printf 'exit=%s\n' "$?"
+   92  runuser -u curator2 -- bash -c ': >> /data/mephi-2026/nested/user2.txt'; printf 'exit=%s\n' "$?"
+   93  useradd -M -U -s /usr/sbin/nologin mephi-outsider
+   94  id mephi-outsider
+   95  runuser -u mephi-outsider -- ls /data/mephi-2026; printf 'exit=%s\n' "$?"
+   96  runuser -u mephi-outsider -- cat /data/mephi-2026/user1.txt /data/mephi-2026/nested/user2.txt; printf 'exit=%s\n' "$?"
+   97  chgrp user1 /usr/sbin/tcpdump
+   98  chmod 0750 /usr/sbin/tcpdump
+   99  setcap cap_net_raw=ep /usr/sbin/tcpdump
+  100  stat -c '%A %a %U:%G %n' /usr/sbin/tcpdump
+  101  getcap /usr/sbin/tcpdump | tee ~/getcap.out
+  102  runuser -u user1 -- /usr/sbin/tcpdump -p -i lo -nn -c 2 'icmp and host 127.0.0.1'
+  103  /usr/bin/login curator1
+  104  script -eqc 'exec /usr/bin/login curator1' /dev/null
+  105  script -eqc 'exec /usr/bin/login user1' /dev/null
+  106  history -a
+  107  exit
+  108  ping -c 1 127.0.0.1
+  109  dnf --setopt=base.baseurl=https://mirror.yandex.ru/redos/8.0c/x86_64/os/     --setopt=updates.baseurl=https://mirror.yandex.ru/redos/8.0c/x86_64/updates/     install libselinux-utils
+  110  getenforce | tee ~/getenforce.out
+  111  mountpoint -q /mephi-web && printf '%s\n' 'Hello from Student: М265264' > /mephi-web/index.html && chmod 0644 /mephi-web/index.html
+  112  sed -E -i.before-mephi-web     's|^([[:space:]]*root[[:space:]]+)/usr/share/nginx/html;$|\1/mephi-web;|'     /etc/nginx/nginx.conf
+  113  nginx -t && systemctl reload nginx.service
+  114  curl -fsS http://localhost/
+  115  cp -a /etc/pam.d/login /root/pam-login.before-mephi &&
+  116  cp -a /etc/pam.d/login /root/pam-login.before-mephi
+  117  sed -E -i '/^account[[:space:]]+include[[:space:]]+system-auth$/i account    requisite    pam_succeed_if.so quiet_success user notingroup curators' /etc/pam.d/login
+  118  grep -n '^account' /etc/pam.d/login
+  119  authselect check
+  120  cp -a /etc/login.defs /root/login.defs.before-mephi
+  121  cp -a /etc/security/pwquality.conf /root/pwquality.conf.before-mephi
+  122  sed -E -i 's/^PASS_MAX_DAYS[[:space:]]+[0-9]+$/PASS_MAX_DAYS 90/' /etc/login.defs
+  123  for u in user1 user2 user3 curator1 curator2; do chage -M 90 "$u" || break; done
+  124  printf '\nminlen = 12\ndcredit = 0\nucredit = 0\nlcredit = 0\nocredit = 0\nenforcing = 1\nenforce_for_root\n' >> /etc/security/pwquality.conf
+  125  grep '^PASS_MAX_DAYS' /etc/login.defs
+  126  tail -n 7 /etc/security/pwquality.conf
+  127  LC_ALL=C chage -l user1
+  128  passwd user1
+  129  dnf --setopt=base.baseurl=https://mirror.yandex.ru/redos/8.0c/x86_64/os/     --setopt=updates.baseurl=https://mirror.yandex.ru/redos/8.0c/x86_64/updates/     reinstall cracklib-dicts.x86_64
+  130  rpm -V cracklib-dicts
+  131  passwd user1
+  132  passwd curator1
+  133  runuser -u user1 -- passwd
+  134  hostnamectl --static
+  135  findmnt --mountpoint /mephi-web -o SOURCE,TARGET,FSTYPE,UUID
+  136  systemctl is-active nginx.service
+  137  systemctl is-enabled nginx.service
+  138  curl -fsS http://localhost/
+  139  ping -c 4 8.8.8.8 2>&1 | tee ~/ping.out
+  140  journalctl -u nginx -b --no-pager > ~/journalctl.out
+  141  getenforce | tee ~/getenforce.out
+  142  getcap /usr/sbin/tcpdump | tee ~/getcap.out
+  143  curl -fsS http://localhost/ | tee ~/curl.out
+  144  runuser -u user3 -- bash -c ': >> /data/mephi-2026/nested/user2.txt' && echo 'user3: write OK'
+  145  runuser -u curator1 -- cat /data/mephi-2026/nested/user2.txt
+  146  runuser -u mephi-outsider -- cat /data/mephi-2026/nested/user2.txt; printf 'exit=%s\n' "$?"
+  147  ping -c 1 127.0.0.1
+  148  script -eqc 'exec /usr/bin/login curator1' /dev/null
+  149  script -eqc 'exec /usr/bin/login user1' /dev/null
+  150  mkdir -m 0700 ~/mephi-session-project-2026
+  151  cd ~/mephi-session-project-2026
+  152  stat /data/mephi-2026 /mephi-web > stat.out
+  153  dnf history > dnf.out
+  154  cp ~/ping.out ~/journalctl.out ~/getcap.out ~/getenforce.out ~/curl.out .
+  155  cp /etc/fstab /etc/passwd /etc/group /etc/security/pwquality.conf .
+  156  (umask 077; awk -F: 'BEGIN {OFS=":"} {$2="[REDACTED]"; print}' /etc/shadow > shadow)
+  157  ls -1
+  158  history -a

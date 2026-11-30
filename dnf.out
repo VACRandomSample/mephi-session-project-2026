@@ -1,0 +1,10 @@
+ID     | Command line                                                      | Date and time    | Action(s)      | Altered
+------------------------------------------------------------------------------------------------------------------------
+     8 | --setopt=base.baseurl=https://mirror.yandex.ru/redos/8.0c/x86_64/ | 2026-11-30 11:58 | R              |    2   
+     7 | --setopt=base.baseurl=https://mirror.yandex.ru/redos/8.0c/x86_64/ | 2026-11-30 11:45 | Install        |    1   
+     6 | --setopt=base.baseurl=https://mirror.yandex.ru/redos/8.0c/x86_64/ | 2026-11-30 11:22 | Install        |    4  <
+     5 | --setopt=base.baseurl=https://mirror.yandex.ru/redos/8.0c/x86_64/ | 2026-11-30 11:15 | Install        |    2 > 
+     4 | --setopt=base.baseurl=https://mirror.yandex.ru/redos/8.0c/x86_64/ | 2026-11-30 11:12 | Install        |   10 EE
+     3 | --setopt=base.baseurl=https://mirror.yandex.ru/redos/8.0c/x86_64/ | 2026-11-30 11:03 | I, O, U        |   62   
+     2 | --setopt=base.baseurl=https://mirror.yandex.ru/redos/8.0c/x86_64/ | 2026-11-30 10:54 | Install        |    5   
+     1 | -c 8.0/dnf.conf --installroot=/opt/jenkins/workspace/Cert_images_ | 2026-09-15 07:08 | Install        |  209 EE
